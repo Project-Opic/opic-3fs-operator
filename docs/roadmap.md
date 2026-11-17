@@ -14,6 +14,14 @@
 - [x] Unit tests for plan, parsers and both state machines.
 - [x] RBAC, kustomize deployment, CI (test + generated-code drift).
 
+**Validated on 157 (2026-11-17, v0.1.1)**: `ThreeFSCluster/3fs` reported `Ready`
+with 96 targets / 48 chains / `250228-dev-1-999999-487d710d` and all three
+conditions True; a `ThreeFSUpgrade` pointed at the tag the cluster already ran
+returned `Succeeded` without touching pod UIDs or StatefulSet generations. A real
+tag change and a storage replacement are still untested against a live cluster
+(no spare node, no second tag), so treat those paths as code-complete, not
+field-proven.
+
 ## v0.2 — operations polish
 
 - [ ] **Events**: emit Kubernetes Events for phase transitions and each batch

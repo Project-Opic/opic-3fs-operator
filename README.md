@@ -45,10 +45,13 @@ Build and release details, including the air-gapped scratch image, live in
 make docker-build IMG=registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:v0.1.1
 make docker-push  IMG=registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:v0.1.1
 
-# 2) CRDs + RBAC + Deployment (namespace opic-system)
+# 2) CRDs + RBAC + Deployment + namespace opic-system
 make deploy
-# or, with a pinned image:
+# equivalent, and the image tag is pinned to v0.1.1 in config/default:
 kubectl apply -k config/default
+# to run a different tag without editing the repo:
+kubectl -n opic-system set image deploy/opic-3fs-operator \
+  manager=registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:v0.1.1
 
 # 3) attach the operator to the running cluster
 kubectl apply -f config/samples/storage_v1alpha1_threefscluster.yaml
