@@ -8,4 +8,4 @@ resources:
 
 images:
 - name: registry.opic-dev.ccoe.vip:18700/opic/3fs-operator
-  newTag: latest
+  newTag: v0.1.1

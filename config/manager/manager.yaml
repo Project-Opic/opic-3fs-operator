@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: manager
-        image: registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:latest
+        image: registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:v0.1.1
         imagePullPolicy: IfNotPresent
         args:
         - --leader-elect

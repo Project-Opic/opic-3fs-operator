@@ -468,8 +468,8 @@ func newComponentStatus(pods []corev1.Pod, comp storagev1alpha1.ComponentRef, ta
 		FromVersion: imageTag(podImage(&pods[0], containerName(comp))),
 		TotalPods:   int32(len(names)),
 	}
-	for _, batch := range batches {
-		st.Batches = append(st.Batches, storagev1alpha1.BatchStatus{Pods: batch})
+	for i, batch := range batches {
+		st.Batches = append(st.Batches, storagev1alpha1.BatchStatus{Index: int32(i), Pods: batch})
 	}
 	return st, nil
 }

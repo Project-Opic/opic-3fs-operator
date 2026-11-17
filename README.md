@@ -35,12 +35,15 @@ token and never runs a second 3FS client.
 - **No fuse sidecar injection** in v1alpha1. The chart's DaemonSet is the
   supported mount path; see [docs/roadmap.md](docs/roadmap.md).
 
+Build and release details, including the air-gapped scratch image, live in
+[docs/build.md](docs/build.md).
+
 ## Install
 
 ```bash
-# 1) build and push the operator image
-make docker-build IMG=registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:v0.1.0
-make docker-push  IMG=registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:v0.1.0
+# 1) build and push the operator image (see docs/build.md for offline builds)
+make docker-build IMG=registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:v0.1.1
+make docker-push  IMG=registry.opic-dev.ccoe.vip:18700/opic/3fs-operator:v0.1.1
 
 # 2) CRDs + RBAC + Deployment (namespace opic-system)
 make deploy
@@ -138,7 +141,7 @@ internal/admincli/       admin_cli command builders + output parsers + exec runn
 internal/plan/           pure safety/batching logic (unit-tested)
 internal/controller/     the three reconcilers
 config/                  CRDs, RBAC, Deployment, samples
-docs/                    design and roadmap
+docs/                    design, build and roadmap
 ```
 
 `admincli` command builders are derived from the 3FS source

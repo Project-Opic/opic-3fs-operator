@@ -168,9 +168,12 @@ func TestUpgradeRollsInPartitionBatches(t *testing.T) {
 	if meta.State != "Done" || meta.TotalPods != 3 || len(meta.Batches) != 3 {
 		t.Fatalf("component status = %+v", meta)
 	}
-	for _, b := range meta.Batches {
+	for i, b := range meta.Batches {
 		if !b.Done || len(b.Pods) != 1 {
 			t.Fatalf("batch = %+v", b)
+		}
+		if b.Index != int32(i) {
+			t.Fatalf("batch %d has index %d", i, b.Index)
 		}
 	}
 	if meta.Batches[0].Pods[0] != "meta-3fs-2" {
