@@ -14,7 +14,7 @@ opic-3fs-operator   day-2 control plane (this repo)
 
 | CRD | Short name | Responsibility |
 |---|---|---|
-| `ThreeFSCluster` | `tfsc` | Probe `admin_cli` (`list-nodes`, `list-targets`, `list-chains`) and publish a normalised view: phase, version, node states, target/chain counters, conditions, unhealthy-target count |
+| `ThreeFSCluster` | `tfsc` | Probe `admin_cli` (`list-nodes`, `list-targets`, `list-chains`) and publish a normalised view: phase, version, node states, healthy/total target counters, chain count, conditions |
 | `ThreeFSUpgrade` | `tfsu` | Roll a cluster to one image tag component-by-component and batch-by-batch, gated by target health, with per-component `fromVersion` / `targetTag` / batch progress |
 | `ThreeFSStorageReplacement` | `tfsr` | Replace a storage node: upload the chain table, create targets on the spare, wait for them to be healthy, offline the old targets, wait until OFFLINE, remove them, unregister the old node |
 
@@ -161,7 +161,8 @@ with no cluster required.
 
 ## Compatibility
 
-- Kubernetes 1.31+ (built with `k8s.io/* v0.37`, controller-runtime v0.25).
+- Kubernetes 1.34–1.37 (built against `k8s.io/* v0.37`, controller-runtime v0.25;
+  validated server-side against the 1.36 UAT cluster).
 - 3FS image tags produced by `opic-3fs` (`oe-<sha7>`, ReleaseVersion suffix
   `<sha8>`).
 - The chart's `admin-cli` pod, `root-token-3fs` secret and ConfigMap names.
