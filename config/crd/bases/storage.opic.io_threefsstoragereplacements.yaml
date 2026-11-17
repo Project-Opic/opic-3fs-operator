@@ -1,0 +1,291 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: threefsstoragereplacements.storage.opic.io
+spec:
+  group: storage.opic.io
+  names:
+    kind: ThreeFSStorageReplacement
+    listKind: ThreeFSStorageReplacementList
+    plural: threefsstoragereplacements
+    shortNames:
+    - tfsr
+    singular: threefsstoragereplacement
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .spec.oldNodeID
+      name: OldNode
+      type: integer
+    - jsonPath: .spec.newNodeID
+      name: NewNode
+      type: integer
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: ThreeFSStorageReplacement is the Schema for the threefsstoragereplacements
+          API.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              ThreeFSStorageReplacementSpec describes a single storage node swap:
+              spare node in, old node drained and removed.
+            properties:
+              allowDegradedChains:
+                default: false
+                description: |-
+                  AllowDegradedChains permits offlining a target whose chain would keep no
+                  other serving replica. Default false: the operator refuses.
+                type: boolean
+              chainTable:
+                description: ChainTable is required unless the chains already contain
+                  the new targets.
+                properties:
+                  configMapName:
+                    description: ConfigMapName is a ConfigMap in the same namespace
+                      as the resource.
+                    minLength: 1
+                    type: string
+                  inline:
+                    description: Inline is the CSV content, for small tables and tests.
+                    type: string
+                  key:
+                    description: Key is the CSV file name inside the ConfigMap.
+                    minLength: 1
+                    type: string
+                type: object
+              clusterRef:
+                description: ClusterRef points at the ThreeFSCluster in the same namespace.
+                properties:
+                  name:
+                    default: ""
+                    description: |-
+                      Name of the referent.
+                      This field is effectively required, but due to backwards compatibility is
+                      allowed to be empty. Instances of this type with an empty value here are
+                      almost certainly wrong.
+                      More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                    type: string
+                type: object
+                x-kubernetes-map-type: atomic
+              dryRun:
+                default: false
+                description: DryRun stops after preflight and records the plan in
+                  status.
+                type: boolean
+              force:
+                default: false
+                description: Force passes --force to offline-target / remove-target.
+                type: boolean
+              newNodeID:
+                description: NewNodeID is the spare node, already registered by storage_main.
+                format: int32
+                type: integer
+              newTargets:
+                description: NewTargets are the targets to create on the spare node.
+                items:
+                  description: NewTarget is one target to create on the replacement
+                    node.
+                  properties:
+                    chainID:
+                      description: |-
+                        ChainID is the chain the target joins; it must exist in the uploaded
+                        chain table.
+                      format: int64
+                      type: integer
+                    diskIndex:
+                      description: DiskIndex is the data disk index (0..N-1) as the
+                        chart mounted it.
+                      format: int32
+                      type: integer
+                    targetID:
+                      description: TargetID is the new target id.
+                      format: int64
+                      type: integer
+                  required:
+                  - chainID
+                  - diskIndex
+                  - targetID
+                  type: object
+                type: array
+              oldNodeID:
+                description: OldNodeID and OldNodeType identify the node being replaced.
+                format: int32
+                type: integer
+              oldNodeType:
+                type: string
+              pauseSeconds:
+                default: 30
+                description: |-
+                  PauseSeconds is the wait between phases (gives the scheduler time to
+                  rebalance and the operator time to observe).
+                format: int32
+                type: integer
+              targetIDs:
+                description: |-
+                  TargetIDs are the targets on the old node. Empty means "discover every
+                  target whose nodeId matches OldNodeID".
+                items:
+                  format: int64
+                  type: integer
+                type: array
+            required:
+            - clusterRef
+            - newNodeID
+            - oldNodeID
+            type: object
+          status:
+            description: ThreeFSStorageReplacementStatus reports replacement progress.
+            properties:
+              completionTime:
+                format: date-time
+                type: string
+              conditions:
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+              message:
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              offlinedTargets:
+                description: OfflinedTargets and RemovedTargets make resumption deterministic.
+                items:
+                  format: int64
+                  type: integer
+                type: array
+              phase:
+                type: string
+              plannedChains:
+                description: PlannedChains is the affected chain set, for audit.
+                items:
+                  format: int64
+                  type: integer
+                type: array
+              plannedTargets:
+                description: |-
+                  PlannedTargets is the offline set frozen during Validating. Recomputing it
+                  after a partial offline would no longer describe the original plan.
+                items:
+                  format: int64
+                  type: integer
+                type: array
+              removedTargets:
+                items:
+                  format: int64
+                  type: integer
+                type: array
+              startedAt:
+                format: date-time
+                type: string
+              steps:
+                description: Steps is the ordered audit trail, also used for idempotency.
+                items:
+                  description: StepStatus is one executed (or planned) action.
+                  properties:
+                    detail:
+                      description: Detail is free-form context (command, target id,
+                        error).
+                      type: string
+                    finishedAt:
+                      format: date-time
+                      type: string
+                    name:
+                      description: Name is a stable identifier, e.g. "upload-chain-table".
+                      type: string
+                    startedAt:
+                      format: date-time
+                      type: string
+                    state:
+                      description: State is Planned, Running, Done, Skipped or Failed.
+                      type: string
+                  required:
+                  - name
+                  - state
+                  type: object
+                type: array
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

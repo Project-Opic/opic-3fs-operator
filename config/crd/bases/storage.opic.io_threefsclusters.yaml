@@ -1,0 +1,360 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: threefsclusters.storage.opic.io
+spec:
+  group: storage.opic.io
+  names:
+    kind: ThreeFSCluster
+    listKind: ThreeFSClusterList
+    plural: threefsclusters
+    shortNames:
+    - tfsc
+    singular: threefscluster
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .status.version
+      name: Version
+      type: string
+    - jsonPath: .status.targets.uptodate
+      name: Targets
+      type: string
+    - jsonPath: .status.targets.chains
+      name: Chains
+      type: integer
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: ThreeFSCluster is the Schema for the threefsclusters API.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              ThreeFSClusterSpec attaches the operator to a 3FS cluster that the Helm chart
+              already runs. The operator never creates mgmtd/meta/storage/fuse workloads.
+            properties:
+              adminCLI:
+                description: |-
+                  AdminCLISpec describes how the operator reaches the 3FS admin CLI. All calls
+                  are made by exec into a long-running admin-cli pod created by the chart; the
+                  operator never installs a second client and never mounts cluster secrets.
+                properties:
+                  configPath:
+                    default: /etc/3fs/admin_cli.toml
+                    description: ConfigPath is the admin_cli config file inside the
+                      pod.
+                    type: string
+                  container:
+                    default: admin-cli
+                    description: Container is the container to exec into.
+                    type: string
+                  podName:
+                    default: admin-cli-3fs
+                    description: PodName is the admin-cli pod in the cluster namespace.
+                    type: string
+                  timeoutSeconds:
+                    default: 30
+                    description: TimeoutSeconds bounds a single admin_cli invocation.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  tokenSecretKey:
+                    default: token
+                    description: TokenSecretKey is the key inside TokenSecretName.
+                    type: string
+                  tokenSecretName:
+                    default: root-token-3fs
+                    description: TokenSecretName is the secret holding the root user
+                      token.
+                    type: string
+                type: object
+              clusterID:
+                default: containerized
+                description: ClusterID is the 3FS cluster id (admin_cli --config.cluster_id).
+                type: string
+              components:
+                description: Components lists the workloads that make up the cluster.
+                items:
+                  description: ComponentRef points at a workload component that the
+                    chart deployed.
+                  properties:
+                    container:
+                      description: |-
+                        Container is the container name inside the pod that runs the 3FS binary.
+                        Defaults to the component name (the chart names containers that way).
+                      type: string
+                    kind:
+                      description: Kind is the workload kind that runs this component.
+                      enum:
+                      - StatefulSet
+                      - DaemonSet
+                      type: string
+                    name:
+                      description: 'Name is the logical component name: mgmtd, meta,
+                        storage, fuse.'
+                      enum:
+                      - mgmtd
+                      - meta
+                      - storage
+                      - fuse
+                      type: string
+                    selector:
+                      additionalProperties:
+                        type: string
+                      description: Selector matches the pods of this component.
+                      type: object
+                  required:
+                  - kind
+                  - name
+                  - selector
+                  type: object
+                minItems: 1
+                type: array
+              dataPlacement:
+                description: |-
+                  DataPlacementSpec is the placement contract the operator verifies after day-2
+                  actions.
+                properties:
+                  chainTableID:
+                    default: 1
+                    description: ChainTableID is the chain table id the cluster runs
+                      on.
+                    format: int32
+                    type: integer
+                  replicationFactor:
+                    default: 2
+                    description: ReplicationFactor is the expected chain replication
+                      factor.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  stripeSize:
+                    default: 16
+                    description: StripeSize is the expected stripe size.
+                    format: int32
+                    type: integer
+                type: object
+              imagePrefix:
+                description: |-
+                  ImagePrefix is the registry repository prefix, e.g.
+                  registry.example.com/opic. Component images are <prefix>/3fs-<component>:<tag>.
+                type: string
+              probeIntervalSeconds:
+                default: 60
+                description: ProbeIntervalSeconds is how often the operator refreshes
+                  cluster status.
+                format: int32
+                minimum: 10
+                type: integer
+              storage:
+                description: |-
+                  StorageSpec carries the storage topology facts the operator must respect when
+                  it offlines or rebuilds targets.
+                properties:
+                  backupNodeLabel:
+                    default: threefs.opic.io/backup-storage-node
+                    description: |-
+                      BackupNodeLabel marks nodes that may join the cluster as spares during a
+                      storage replacement. Defaults to the label the OPIC runbook uses.
+                    type: string
+                  replica:
+                    default: 2
+                    description: Replica is the chain replication factor (RF).
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  targetPaths:
+                    description: TargetPaths are the data mount points on each storage
+                      node.
+                    items:
+                      type: string
+                    type: array
+                  targetsPerDisk:
+                    default: 16
+                    description: TargetsPerDisk is the number of targets per data
+                      disk.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                type: object
+              upgradePolicy:
+                description: UpgradePolicy bounds how aggressive a ThreeFSUpgrade
+                  may be.
+                properties:
+                  batchSize:
+                    default: 1
+                    description: BatchSize is the number of pods updated per batch.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  pauseSeconds:
+                    default: 30
+                    description: PauseSeconds is the wait between batches.
+                    format: int32
+                    type: integer
+                  requireHealthyTargets:
+                    default: true
+                    description: RequireHealthyTargets blocks an upgrade while any
+                      target is not UPTODATE.
+                    type: boolean
+                type: object
+            required:
+            - clusterID
+            - components
+            - imagePrefix
+            type: object
+          status:
+            description: ThreeFSClusterStatus is the observed day-2 state of the cluster.
+            properties:
+              conditions:
+                description: Conditions follow the standard Kubernetes condition model.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+              lastProbeTime:
+                description: LastProbeTime is when the last successful probe finished.
+                format: date-time
+                type: string
+              nodes:
+                description: Nodes is the per-node view.
+                items:
+                  description: NodeStatus is a normalised view of admin_cli list-nodes.
+                  properties:
+                    hostname:
+                      type: string
+                    id:
+                      format: int32
+                      type: integer
+                    state:
+                      type: string
+                    type:
+                      type: string
+                    version:
+                      type: string
+                  required:
+                  - hostname
+                  - id
+                  - state
+                  - type
+                  type: object
+                type: array
+              observedGeneration:
+                description: ObservedGeneration is the spec generation this status
+                  reflects.
+                format: int64
+                type: integer
+              phase:
+                description: Phase is Ready, Degraded, Unknown or Error.
+                type: string
+              targets:
+                description: Targets is the aggregate target and chain view.
+                properties:
+                  chains:
+                    format: int32
+                    type: integer
+                  offline:
+                    format: int32
+                    type: integer
+                  serving:
+                    format: int32
+                    type: integer
+                  total:
+                    format: int32
+                    type: integer
+                  uptodate:
+                    format: int32
+                    type: integer
+                required:
+                - chains
+                - offline
+                - serving
+                - total
+                - uptodate
+                type: object
+              version:
+                description: Version is the ReleaseVersion reported by list-nodes.
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

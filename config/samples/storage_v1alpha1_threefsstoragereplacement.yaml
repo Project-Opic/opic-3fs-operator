@@ -1,0 +1,50 @@
+# ThreeFSStorageReplacement drains one storage node and hands its targets to a
+# registered spare.
+#
+# The chain table CSV must come from the placement tooling in opic-3fs
+# (deploy/data_placement); this operator only uploads and applies it.
+#
+# Order of operations: validate → upload-chains → create-target →
+# wait new targets SERVING+UPTODATE → offline old targets → wait OFFLINE →
+# remove-target → unregister-node.
+apiVersion: storage.opic.io/v1alpha1
+kind: ThreeFSStorageReplacement
+metadata:
+  name: replace-storage-10000
+  namespace: 3fs
+spec:
+  clusterRef:
+    name: 3fs
+
+  # Node being drained (must already be a STORAGE node).
+  oldNodeID: 10000
+  oldNodeType: STORAGE
+  # Omit targetIDs to offline every target whose nodeId == oldNodeID.
+  targetIDs:
+  - 101000000111
+  - 101000000112
+
+  # Spare node, already registered by storage_main.
+  newNodeID: 10002
+
+  chainTable:
+    configMapName: 3fs-chain-table
+    key: chains.csv
+    # inline: |
+    #   chain_id,target_id
+    #   900100016,102000000111
+
+  newTargets:
+  - targetID: 102000000111
+    diskIndex: 0
+    chainID: 900100016
+  - targetID: 102000000112
+    diskIndex: 1
+    chainID: 900100017
+
+  # Refuse to leave a chain with no serving replica (default).
+  allowDegradedChains: false
+  force: false
+  # Validate and record the plan without touching the cluster.
+  dryRun: false
+  pauseSeconds: 30

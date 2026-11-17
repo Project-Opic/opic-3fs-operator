@@ -1,0 +1,28 @@
+# ThreeFSUpgrade rolls every component to one image tag, in batches.
+#
+# Preconditions:
+#   - the tag was built and pushed by opic-3fs (tag name == image tag);
+#   - check-config-drift.py passed for the target upstream tree;
+#   - the cluster is Ready (requireHealthyTargets).
+#
+# The operator patches the StatefulSet pod template image together with
+# updateStrategy.rollingUpdate.partition, then lowers the partition batch by
+# batch (highest ordinal first). DaemonSets roll in one logical batch.
+apiVersion: storage.opic.io/v1alpha1
+kind: ThreeFSUpgrade
+metadata:
+  name: roll-oe-487d710
+  namespace: 3fs
+spec:
+  clusterRef:
+    name: 3fs
+  imageTag: oe-487d710
+  # Defaults to mgmtd → meta → storage → fuse when omitted.
+  componentOrder:
+  - mgmtd
+  - meta
+  - storage
+  - fuse
+  # 0 means "use cluster.spec.upgradePolicy".
+  batchSize: 1
+  pauseSeconds: 30

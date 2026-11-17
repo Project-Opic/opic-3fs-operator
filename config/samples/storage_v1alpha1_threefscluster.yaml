@@ -1,0 +1,57 @@
+# ThreeFSCluster attaches the operator to a 3FS cluster that the Helm chart
+# already runs. The operator never creates these workloads; it only reads them
+# and (for upgrades) adjusts the pod template image / partition.
+apiVersion: storage.opic.io/v1alpha1
+kind: ThreeFSCluster
+metadata:
+  name: 3fs
+  namespace: 3fs
+spec:
+  clusterID: containerized
+  imagePrefix: registry.opic-dev.ccoe.vip:18700/opic
+
+  adminCLI:
+    podName: admin-cli-3fs
+    container: admin-cli
+    configPath: /etc/3fs/admin_cli.toml
+    tokenSecretName: root-token-3fs
+    tokenSecretKey: token
+    timeoutSeconds: 30
+
+  components:
+  - name: mgmtd
+    kind: StatefulSet
+    selector:
+      app.kubernetes.io/component: mgmtd
+  - name: meta
+    kind: StatefulSet
+    selector:
+      app.kubernetes.io/component: meta
+  - name: storage
+    kind: StatefulSet
+    selector:
+      app.kubernetes.io/component: storage
+  - name: fuse
+    kind: DaemonSet
+    selector:
+      app.kubernetes.io/component: fuse
+
+  storage:
+    targetPaths:
+    - /mnt/data0
+    - /mnt/data1
+    targetsPerDisk: 16
+    replica: 2
+    backupNodeLabel: threefs.opic.io/backup-storage-node
+
+  dataPlacement:
+    replicationFactor: 2
+    stripeSize: 16
+    chainTableID: 1
+
+  upgradePolicy:
+    batchSize: 1
+    pauseSeconds: 30
+    requireHealthyTargets: true
+
+  probeIntervalSeconds: 60

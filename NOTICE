@@ -1,0 +1,22 @@
+opic-3fs-operator
+Copyright 2026 OPIC contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The CRD API group storage.opic.io and the controller design were informed by
+operating the OPIC 3FS deployment described in Project-Opic/opic-3fs. The API
+shape was also reviewed against AliyunContainerService/kvc-3fs-operator for
+prior art; no source code from that project is included here, and its CRD group
+(threefs.aliyun.com) is intentionally not reused. That project does not carry a
+license file, so no code, manifests or assets were copied from it.
+
+Third-party Go dependencies retain their own licenses; run
+`go list -m -json all` or see the module cache for details. The principal
+dependencies are:
+
+- k8s.io/api, k8s.io/apimachinery, k8s.io/client-go — Apache-2.0
+- sigs.k8s.io/controller-runtime — Apache-2.0
+- sigs.k8s.io/controller-tools (build-time only) — Apache-2.0
+
+3FS itself (deepseek-ai/3FS) is a separate project under its own license and is
+not vendored here.
